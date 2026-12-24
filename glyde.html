@@ -1,120 +1,39 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title>GLYDE — Gun Game</title>
+<title>GLYDE Gun Game</title>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
 body { overflow: hidden; background: #0b0b12; }
 canvas { display: block; }
 
-/* START SCREEN */
-#start-screen {
-  position: fixed; top: 0; left: 0;
-  width: 100%; height: 100%;
-  background: linear-gradient(180deg, #0f0f23 0%, #000000 100%);
-  display: flex; flex-direction: column;
-  align-items: center; justify-content: center;
-  z-index: 300;
-}
-#start-screen h1 {
-  font-size: 90px;
-  background: linear-gradient(90deg, #00ffff, #4466ff, #8844ff);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  margin-bottom: 10px;
-}
-#start-screen h2 {
-  font-size: 28px; color: #aaaacc;
-  margin-bottom: 50px; font-weight: normal;
-}
-#play-btn {
-  padding: 18px 60px; font-size: 24px;
-  background: linear-gradient(135deg, #00e5cc, #4466ff);
-  color: white; border: none; border-radius: 50px;
-  cursor: pointer; font-weight: bold;
-  box-shadow: 0 0 30px rgba(0,100,255,0.4);
-  transition: all 0.3s;
-}
-#play-btn:hover { transform: scale(1.08); box-shadow: 0 0 50px rgba(0,100,255,0.6); }
-.controls { margin-top: 40px; color: #777799; font-size: 18px; line-height: 1.8; text-align: center; }
-
-/* TRAINING COMPLETE SCREEN */
-#training-done {
-  position: fixed; top: 0; left: 0;
-  width: 100%; height: 100%;
-  background: rgba(0,0,0,0.85);
-  display: none; flex-direction: column;
-  align-items: center; justify-content: center;
-  z-index: 250;
-}
-#training-done h1 {
-  font-size: 70px; color: #00ff88;
-  text-shadow: 0 0 30px #00ff88;
-  margin-bottom: 15px;
-}
-#training-done p {
-  font-size: 22px; color: #aaffcc; margin-bottom: 40px;
-}
-#battle-btn {
-  padding: 18px 50px; font-size: 22px;
-  background: linear-gradient(135deg, #ff6600, #ff2244);
-  color: white; border: none; border-radius: 12px;
-  cursor: pointer; font-weight: bold;
-  box-shadow: 0 0 30px rgba(255,80,0,0.4);
-  transition: all 0.3s;
-}
-#battle-btn:hover { transform: scale(1.08); }
-
-/* HUD */
-.hud {
-  position: fixed; top: 16px; left: 16px; z-index: 100;
-  color: #fff; background: rgba(0,0,0,0.5);
-  padding: 12px 16px; border-radius: 8px; font-size: 15px;
-  line-height: 1.6; display: none;
-}
 .crosshair {
   position: fixed; top: 50%; left: 50%;
   transform: translate(-50%, -50%);
   font-size: 22px; color: #00ffcc; pointer-events: none;
-  z-index: 100; text-shadow: 0 0 6px #00ffcc; display: none;
+  z-index: 100; text-shadow: 0 0 6px #00ffcc;
+}
+.hud {
+  position: fixed; top: 16px; left: 16px; z-index: 100;
+  color: #fff; background: rgba(0,0,0,0.5);
+  padding: 12px 16px; border-radius: 8px; font-size: 15px;
+  line-height: 1.6;
 }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 </head>
 <body>
 
-<!-- START SCREEN -->
-<div id="start-screen">
-  <h1>GLYDE</h1>
-  <h2>GUN GAME</h2>
-  <button id="play-btn">▶ PLAY NOW</button>
-  <div class="controls">
-    WASD — Move &nbsp;|&nbsp; SPACE — Jump &nbsp;|&nbsp; SHIFT — Sprint<br>
-    MOUSE — Look &nbsp;|&nbsp; LEFT CLICK — Shoot
-  </div>
-</div>
-
-<!-- TRAINING COMPLETE SCREEN -->
-<div id="training-done">
-  <h1>🎉 TRAINING COMPLETE!</h1>
-  <p>You mastered the basics — ready for the real battle?</p>
-  <button id="battle-btn">⚔️ ENTER BATTLE ARENA</button>
-</div>
-
 <div class="hud" id="hud">
   <div>👾 Enemies: <span id="enemy-count">0</span></div>
   <div>💀 Kills: <span id="kill-count">0</span></div>
-  <div>🎓 Stage: <span id="stage-text">Training</span></div>
 </div>
-<div class="crosshair" id="crosshair">+</div>
+<div class="crosshair">+</div>
 
 <script>
-// === GAME VARIABLES ===
 let scene, camera, renderer;
 let enemies = [];
 let killCount = 0;
-let gameStage = 'training';
 let keys = {};
 let velocity = new THREE.Vector3();
 let direction = new THREE.Vector3();
@@ -124,7 +43,6 @@ const JUMP_FORCE = 0.32;
 const PLAYER_SPEED = 0.15;
 const SPRINT_MULTIPLIER = 1.8;
 
-// === INITIALIZE ===
 init();
 
 function init() {
@@ -150,7 +68,7 @@ function init() {
   scene.add(sunLight);
 
   createGround();
-  spawnTrainingEnemies();
+  spawnEnemies();
   setupControls();
   animate();
 }
@@ -187,34 +105,24 @@ function createGround() {
   scene.add(westWall);
 }
 
-function spawnTrainingEnemies() {
+function spawnEnemies() {
   enemies = [];
   killCount = 0;
-  gameStage = 'training';
-  document.getElementById('stage-text').textContent = 'Training';
   updateHUD();
 
   for (let i = 0; i < 8; i++) {
     const enemy = new THREE.Mesh(new THREE.BoxGeometry(2,3,2), new THREE.MeshStandardMaterial({color:0xff3333}));
     enemy.position.set( (Math.random() - 0.5) * 50, 1.5, (Math.random() - 0.5) * 50 - 10 );
     enemy.castShadow = true;
-    enemy.userData = { health: 100, alive: true, type: 'training' };
+    enemy.userData = { health: 100, alive: true };
     scene.add(enemy);
     enemies.push(enemy);
   }
 }
 
 function setupControls() {
-  document.getElementById('play-btn').addEventListener('click', () => {
-    document.getElementById('start-screen').style.display = 'none';
-    document.getElementById('hud').style.display = 'block';
-    document.getElementById('crosshair').style.display = 'block';
+  document.addEventListener('click', () => {
     document.body.requestPointerLock();
-  });
-
-  document.getElementById('battle-btn').addEventListener('click', () => {
-    document.getElementById('training-done').style.display = 'none';
-    startBattleArena();
   });
 
   document.addEventListener('keydown', (e) => { keys[e.code] = true; });
@@ -258,28 +166,6 @@ function killEnemy(enemy) {
   scene.remove(enemy);
   killCount++;
   updateHUD();
-
-  const aliveEnemies = enemies.filter(e => e.userData.alive);
-  if (gameStage === 'training' && aliveEnemies.length === 0) {
-    document.exitPointerLock();
-    document.getElementById('training-done').style.display = 'flex';
-  }
-}
-
-function startBattleArena() {
-  gameStage = 'battle';
-  document.getElementById('stage-text').textContent = 'Battle';
-  enemies.forEach(e => scene.remove(e));
-  enemies = [];
-  for (let i = 0; i < 6; i++) {
-    const enemy = new THREE.Mesh(new THREE.BoxGeometry(2,3,2), new THREE.MeshStandardMaterial({color:0xff6600}));
-    enemy.position.set( (Math.random() - 0.5) * 70, 1.5, (Math.random() - 0.5) * 70 );
-    enemy.castShadow = true;
-    enemy.userData = { health: 100, alive: true, respawns: 0, maxRespawns: 2, type: 'battle' };
-    scene.add(enemy);
-    enemies.push(enemy);
-  }
-  document.body.requestPointerLock();
 }
 
 function updateHUD() {
